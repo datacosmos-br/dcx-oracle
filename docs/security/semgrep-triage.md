@@ -2,7 +2,7 @@
 
 Gerado do dump da plataforma Semgrep (deployment `datacosmos`, 2026-08-06).
 
-Bead de rastreio: `ai-hub-t2m8.11`
+Bead: `ai-hub-t2m8.11`
 
 ## Resumo
 
@@ -13,19 +13,29 @@ Confiança: high 0, medium 0, low 1
 |---|---|
 | `bash.curl.security.curl-pipe-bash.curl-pipe-bash` | 1 |
 
+## Como usar
+
+Cada finding traz a **mensagem completa da regra** (o Semgrep descreve o problema e frequentemente o fix), o **código real** (linha `>>>`), classe de vulnerabilidade, CWE/OWASP.
+**Decisão**: `corrigir` / `falso-positivo` (`nosemgrep` ou `.semgrepignore` com justificativa) / `risco-aceito`. Priorizar high com confidence=high.
+
 ## Findings
 
-Coluna **Decisão** a preencher: `corrigir` / `falso-positivo` / `risco-aceito`.
+### 1 · 🟡 MEDIUM · conf low · `bash.curl.security.curl-pipe-bash.curl-pipe-bash`
+**Classe**: Code Injection · **Local**: `install.sh:166`
 
-| # | sev | conf | regra | arquivo | linha | Decisão |
-|---|---|---|---|---|---|---|
-| 1 | medium | low | `curl-pipe-bash` | `install.sh` | 166 | |
+> Data is being piped into `bash` from a `curl` command. An attacker with control of the server in the `curl` command could inject malicious code into the pipe, resulting in a system compromise. Avoid piping untrusted data into `bash` or any other shell if you can. If you must do this, consider checking the SHA sum of the content returned by the server to verify its integrity.
 
-## Como triar
+```bash
+      162          _info "dcx not found, installing dcx first..."
+      163          echo ""
+      164  
+      165          if command -v curl &>/dev/null; then
+>>>   166              curl -fsSL "$DCX_INSTALL_URL" | bash
+      167          elif command -v wget &>/dev/null; then
+      168              wget -qO- "$DCX_INSTALL_URL" | bash
+      169          fi
+      170  
+```
 
-1. Abrir `arquivo:linha` e seguir o fluxo até o sink.
-2. Classificar: **corrigir** (entrada externa alcança o sink), **falso-positivo** (registrar via `nosemgrep` ou `.semgrepignore` com justificativa), **risco-aceito** (com prazo de revisão).
-3. Priorizar findings high com confidence=high.
-
-Dados brutos: `~/semgrep-violations/by-repo/datacosmos-br__dcx-oracle.json`
+**Decisão**: 
 
