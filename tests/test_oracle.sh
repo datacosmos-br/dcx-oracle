@@ -264,11 +264,27 @@ run_test "rman_channels_release generates commands" bash -c '
 echo
 echo "=== Testing Memory Calculation ==="
 
-run_test "oracle_config_calc_memory returns two values" bash -c '
+run_test "oracle_config_calc_memory sizes 16 GiB of available memory" bash -c '
     source "'"${PLUGIN_LIB}"'/oracle.sh"
     unset SGA_TARGET PGA_TARGET
+    free() { [[ "$1" == "-b" ]] && echo "Mem: 17179869184 0 0 0 0 17179869184"; }
     read -r sga pga < <(oracle_config_calc_memory)
-    [[ -n "${sga}" && -n "${pga}" ]]
+    [[ "${sga}" == "7G" && "${pga}" == "3G" ]]
+'
+
+run_test "oracle_config_calc_memory accepts exactly 4 GiB available" bash -c '
+    source "'"${PLUGIN_LIB}"'/oracle.sh"
+    unset SGA_TARGET PGA_TARGET
+    free() { [[ "$1" == "-b" ]] && echo "Mem.: 8589934592 0 0 0 0 4294967296"; }
+    [[ "$(oracle_config_calc_memory)" == "2G 1G" ]]
+'
+
+run_test "oracle_config_calc_memory rejects 3 GiB available" bash -c '
+    source "'"${PLUGIN_LIB}"'/oracle.sh"
+    unset SGA_TARGET PGA_TARGET
+    free() { [[ "$1" == "-b" ]] && echo "Mem: 8589934592 0 0 0 0 3221225472"; }
+    if result=$(oracle_config_calc_memory 2>&1); then exit 1; fi
+    [[ "$result" == *"Memoria insuficiente"* ]]
 '
 
 run_test "oracle_config_calc_memory uses overrides" bash -c '
