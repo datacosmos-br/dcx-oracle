@@ -1,0 +1,37 @@
+# Copyright 2026 Datacosmos
+# SPDX-License-Identifier: MIT
+name: DCX Oracle CI
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.run_attempt == '1' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.run_attempt == '1' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The standalone runner excludes test_contract.sh and test_preflight.sh
+      # (failing fixtures), plus test_oracle_wallet.sh and test_oracle_datapump_opt.sh
+      # (both require the parent project's tests/test_helpers.sh).
+      - name: Check Bash syntax and run the mocked Oracle suite
+        shell: bash
+        run: |
+          test -x tests/run_all_tests.sh
+          make syntax test | tee "$RUNNER_TEMP/oracle-tests.log"
+          if grep -Fq '[SKIP]' "$RUNNER_TEMP/oracle-tests.log"; then
+            exit 1
+          fi
+      - name: Verify Data Pump with local fixtures
+        shell: bash
+        run: |
+          bash tests/test_oracle_datapump.sh | tee "$RUNNER_TEMP/datapump-tests.log"
+          grep -Fx 'STATUS: ALL TESTS PASSED' "$RUNNER_TEMP/datapump-tests.log"
